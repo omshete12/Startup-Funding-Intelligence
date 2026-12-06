@@ -46,11 +46,15 @@ div[data-testid="stDataFrame"] {border: 1px solid rgba(128,128,128,.18); border-
 </style>
 """, unsafe_allow_html=True)
 
-BASE_THEME = st.get_option("theme.base")
-PLOT_TEMPLATE = "plotly_dark" if BASE_THEME == "dark" else "plotly_white"
+# Plotly does not always inherit the user's Streamlit menu theme.
+# Give the user an explicit chart-theme control so chart backgrounds never
+# unexpectedly remain white inside a dark dashboard.
 ACCENT = "#18A999"
-CHART_CONFIG = {"displaylogo": False, "responsive": True,
-                "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
+CHART_CONFIG = {
+    "displaylogo": False,
+    "responsive": True,
+    "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+}
 
 # --------------------------- Helpers ---------------------------
 
@@ -89,17 +93,43 @@ def money(value, compact=False):
 
 
 def chart(fig, height=390):
+    dark = st.session_state.get("chart_theme", "Dark") == "Dark"
+    if dark:
+        template = "plotly_dark"
+        paper_bg = "#1E1E1E"
+        plot_bg = "#1E1E1E"
+        text_color = "#E8EAF0"
+        grid_color = "rgba(220,225,235,.12)"
+    else:
+        template = "plotly_white"
+        paper_bg = "#FFFFFF"
+        plot_bg = "#FFFFFF"
+        text_color = "#253047"
+        grid_color = "rgba(40,55,80,.12)"
+
     fig.update_layout(
-        template=PLOT_TEMPLATE, height=height,
-        margin=dict(l=12, r=18, t=62, b=12),
-        font=dict(family="Arial, sans-serif"),
-        hoverlabel=dict(namelength=-1),
+        template=template,
+        paper_bgcolor=paper_bg,
+        plot_bgcolor=plot_bg,
+        font=dict(family="Inter, Arial, sans-serif", color=text_color),
+        title_font=dict(size=16, color=text_color),
+        height=height,
+        margin=dict(l=16, r=20, t=62, b=18),
+        hoverlabel=dict(namelength=-1, bgcolor=("#292D36" if dark else "#FFFFFF"),
+                        font=dict(color=text_color)),
         legend_title_text="",
-        colorway=["#18A999", "#4C78A8", "#F2A541", "#8E6CBE",
-                  "#E06C75", "#57A0D3", "#7C9A92", "#C18C5D"],
+        colorway=["#21B6A8", "#64A5FA", "#F2B45B", "#A78BFA",
+                  "#F17C83", "#55C3D7", "#91A99B", "#D49A70"],
     )
-    fig.update_xaxes(showgrid=True, gridcolor="rgba(128,128,128,.16)", zeroline=False)
-    fig.update_yaxes(showgrid=False, zeroline=False)
+    fig.update_xaxes(
+        showgrid=True, gridcolor=grid_color, zeroline=False,
+        linecolor=grid_color, tickfont=dict(color=text_color),
+        title_font=dict(color=text_color)
+    )
+    fig.update_yaxes(
+        showgrid=False, zeroline=False, linecolor=grid_color,
+        tickfont=dict(color=text_color), title_font=dict(color=text_color)
+    )
     return fig
 
 
@@ -199,6 +229,15 @@ page = st.sidebar.radio(
                 "Geographic Intelligence", "Investment Analysis",
                 "Startup Intelligence", "Data Explorer"],
     label_visibility="collapsed"
+)
+st.sidebar.divider()
+st.sidebar.markdown("### Appearance")
+st.sidebar.selectbox(
+    "Chart theme",
+    ["Dark", "Light"],
+    index=0,
+    key="chart_theme",
+    help="Choose Dark when using Streamlit's dark appearance, or Light for its light appearance."
 )
 st.sidebar.divider()
 st.sidebar.markdown("### Global filters")
